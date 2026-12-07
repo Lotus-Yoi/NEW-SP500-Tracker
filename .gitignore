@@ -3,5 +3,4 @@ ds_api.py
 news_api.py
 pandas_sp500_cheatsheet.md
 
-data/*
-!data/SP500.png
+data/
