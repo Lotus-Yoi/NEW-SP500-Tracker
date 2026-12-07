@@ -1,0 +1,32 @@
+name: S&P500 Tracker
+
+run-name: SP500 Project is running
+
+permissions:
+    contents: write
+
+on: 
+    workflow_dispatch:
+    schedule:
+        - cron : '30 1 * * *'
+
+jobs:
+  Explore-GitHub-Actions:
+    runs-on: ubuntu-latest
+    steps:
+        - uses: actions/checkout@v6
+
+        - uses: actions/setup-python@v6
+          with:
+            python-version: "3.11"
+      
+        - run: pip install -r requirements.txt
+
+        - run: python main.py
+
+        - run: |
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git add -A
+            git diff --cached --quiet || (git commit -m "update file" && git push)
