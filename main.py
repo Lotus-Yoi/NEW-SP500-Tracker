@@ -58,6 +58,7 @@ def make_df(response):
     )
 
     df = df.reindex(full_dates)
+    df.index.name = "observation_date"
 
     return df
 
@@ -73,9 +74,12 @@ def updata_csv(df):
 
         old_data = pd.read_csv(
             file_path,
-            index_col = "observation_date",
+            index_col = 0,
             parse_dates = True
         )
+
+        old_data.index.name = "observation_date"
+
         new_data = pd.concat([old_data,df])
         new_data = new_data[
             ~new_data.index.duplicated(keep="last")
@@ -88,7 +92,7 @@ def updata_csv(df):
 
     new_data.to_csv(file_path)
 
-    print(f"已成功创建文件{file_path.resolve()}")
+    print(f"已成功保存文件{file_path.resolve()}")
 
 def get_daily_return(df):
 
@@ -149,6 +153,11 @@ def main():
     response = fetch_data()
 
     df = make_df(response)
+   
+
+    lastest_date = df["SP500"].last_valid_index()
+    print(f"最新有效数据日期：{lastest_date}")
+
     updata_csv(df)
 
     daily_return_df = get_daily_return(df)
