@@ -10,6 +10,10 @@
 
 ### 更新日志
 
+#### V1.2
+- 为SP500表格添加新指标`"DFF","DGS10","DGS2","DTWEXBGS","VIXCLS"`
+- 新增SP500价格每日变化柱状图
+
 #### V1.1
 
 - 通过Github Actions实现自动运行

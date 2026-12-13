@@ -6,7 +6,7 @@ from io import StringIO
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
-def fetch_data():
+def fetch_data(series_id):
     url = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 
     start_time = time.time()- 30*24*60*60
@@ -16,7 +16,7 @@ def fetch_data():
     )
 
     params = {
-        "id" : 'SP500',
+        "id" : series_id,
         "cosd" : start_date
     }
     response = None
@@ -35,17 +35,16 @@ def fetch_data():
         raise SystemExit(1)
 
     return response
-        
 
-def make_df(response):
+def make_df(response,series_id):
     df = pd.read_csv(StringIO(response.text))
 
     df["observation_date"] = pd.to_datetime(
         df["observation_date"],
         errors="coerce"
         )
-    df["SP500"] = pd.to_numeric(
-        df["SP500"],
+    df[series_id] = pd.to_numeric(
+        df[series_id],
         errors="coerce"
         )
 
@@ -62,7 +61,20 @@ def make_df(response):
 
     return df
 
-def updata_csv(df):
+def get_market_data(series_ids):
+    market_data = {}
+
+    for series_id in series_ids:
+        response = fetch_data(series_id)
+        market_data[series_id] = make_df(response,series_id)
+        print(f"已获取{series_id}")
+
+    market_df = pd.concat(market_data.values(),axis=1)
+    market_df.index.name = "observation_date"
+
+    return market_df
+
+def updata_csv(market_df):
     data_dir = Path("data")
 
     data_dir.mkdir(parents=True,exist_ok=True)
@@ -80,7 +92,7 @@ def updata_csv(df):
 
         old_data.index.name = "observation_date"
 
-        new_data = pd.concat([old_data,df])
+        new_data = pd.concat([old_data,market_df])
         new_data = new_data[
             ~new_data.index.duplicated(keep="last")
         ]
@@ -88,7 +100,7 @@ def updata_csv(df):
 
     else:
         print("正在创建本地数据")
-        new_data = df
+        new_data = market_df
 
     new_data.to_csv(file_path)
 
@@ -96,23 +108,33 @@ def updata_csv(df):
 
 def get_daily_return(df):
 
+    file_path = Path("data") / "SP500_daily_return.csv"
+
     daily_return_df = df.dropna(axis=0,subset=["SP500"]).copy()
     
     daily_return_df["Daily_return"] = daily_return_df["SP500"].pct_change()*100
 
+    daily_return_df.to_csv(file_path)
+
+    print(f"已成功保存文件{file_path.resolve()}")
+
     return daily_return_df
 
 def painting(daily_return_df):
-    fig,ax =plt.subplots(figsize=(14,5))
+    fig,(ax1,ax2) =plt.subplots(
+        2,1,
+        figsize=(14,7),
+        sharex=True
+        )
 
-    ax.plot(
+    ax1.plot(
         daily_return_df.index,
         daily_return_df["SP500"],
         label="SP500"
         )
 
     for x, y in zip(daily_return_df.index, daily_return_df["SP500"]):
-        ax.annotate(
+        ax1.annotate(
             f"{y:.2f}",
             (x, y),
             xytext=(0, 8),
@@ -122,6 +144,27 @@ def painting(daily_return_df):
             arrowprops={"arrowstyle": "->"}
         )
 
+    ax1.set_title("SP500 Index & Daily Return")
+    ax1.set_ylabel("Index Value")
+    ax1.grid(True)
+    ax1.legend()
+
+    colors = [
+        "green" if val >=0 else "red"
+        for val in daily_return_df["Daily_return"]
+    ]
+
+    ax2.bar(
+        daily_return_df.index,
+        daily_return_df["Daily_return"],
+        color=colors,
+        width=0.6
+    )
+    ax2.axhline(0,color="black",linewidth=0.8)
+    ax2.set_xlabel("Data")
+    ax2.set_ylabel("Daily Return (%)")
+    ax2.grid(True)
+
     today = daily_return_df.index.max()
 
     ticks = pd.date_range(
@@ -130,17 +173,12 @@ def painting(daily_return_df):
         freq="1D"
     )
 
-    ax.set_xticks(ticks)
-    ax.xaxis.set_major_formatter(
+    ax2.set_xticks(ticks)
+    ax2.xaxis.set_major_formatter(
         mdates.DateFormatter("%m-%d")
     )
 
-    ax.set_title("SP500 Index")
-    ax.set_xlabel("Date")
-    ax.set_ylabel("Index Value")
-
-    ax.grid(True)
-    ax.legend()
+    ax2.tick_params(axis="x", rotation=45)
 
     fig.tight_layout()
     fig.savefig(
@@ -150,17 +188,15 @@ def painting(daily_return_df):
     )
     plt.show()
 def main():
-    response = fetch_data()
+    series_ids =["SP500","DFF","DGS10","DGS2","DTWEXBGS","VIXCLS"] 
+    market_df = get_market_data(series_ids)
 
-    df = make_df(response)
-   
-
-    lastest_date = df["SP500"].last_valid_index()
+    lastest_date = market_df["SP500"].last_valid_index()
     print(f"最新有效数据日期：{lastest_date}")
 
-    updata_csv(df)
+    updata_csv(market_df)
 
-    daily_return_df = get_daily_return(df)
+    daily_return_df = get_daily_return(market_df)
     painting(daily_return_df)
 
 if __name__ == "__main__":
