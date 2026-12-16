@@ -4,13 +4,7 @@ from dotenv import load_dotenv
 import time
 from datetime import datetime, timezone
 
-def fetch_news():
-    load_dotenv()
-    API_KEY =os.getenv("Finnhub_api_key")
-
-    if not API_KEY:
-        print("没有读取到API_KEY")
-        raise SystemExit(1)
+def fetch_news(API_KEY):
 
     url =  "https://finnhub.io/api/v1/news"
     params = {
@@ -98,9 +92,25 @@ def filter_news(news_list):
     result.sort(key=lambda x : x["score"],reverse=True)
 
     return result[:15]  
-        
+
+def get_mover_giants(API_KEY):
+    GIANT = ["NVDA","AAPL","MSFT","AMZN","GOOGL","META","TSLA"] 
+    movers =[]
+    url = "https://finnhub.io/api/v1/quote"
+    params={
+        "symbol":"symbol",
+        "token":API_KEY
+    }
+    resp = requests.get(url,params=params,timeout=30)
+    
 def main():
-    news_list=fetch_news()
+    load_dotenv()
+    API_KEY =os.getenv("Finnhub_api_key")
+    
+    if not API_KEY:
+        print("没有读取到API_KEY")
+        raise SystemExit(1)
+    news_list=fetch_news(API_KEY)
     result =filter_news(news_list)
     print(result)
 
