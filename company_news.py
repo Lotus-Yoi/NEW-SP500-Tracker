@@ -1,10 +1,7 @@
 import os
 import requests
 from dotenv import load_dotenv
-import time
-from datetime import datetime, timezone,timedelta
-import sys
-sys.stdout.reconfigure(encoding="utf-8")
+from datetime import datetime, timedelta
 
 def get_mover_giants(API_KEY):
 
@@ -154,14 +151,13 @@ def fetch_company_news(target_company, API_KEY):
 
 
 
-def main():
+def get_company_news():
     load_dotenv()
     API_KEY =os.getenv("Finnhub_api_key")
     movers, target_company = get_mover_giants(API_KEY)
     news=fetch_company_news(target_company,API_KEY)
-    print(movers)
-    print(news)
  
     
 
-main()
+if __name__ == "__main__":
+    get_company_news()

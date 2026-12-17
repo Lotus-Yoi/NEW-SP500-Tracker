@@ -22,7 +22,12 @@ jobs:
       
         - run: pip install -r requirements.txt
 
-        - run: python main.py
+        - name: Run SP500 Tracker
+          env:
+            MPLBACKEND: Agg
+            Finnhub_api_key: ${{ secrets.Finnhub_api_key }}
+            Qwen_api_key: ${{ secrets.Qwen_api_key }}
+          run: python main.py
 
         - run: |
             git config user.name "github-actions[bot]"

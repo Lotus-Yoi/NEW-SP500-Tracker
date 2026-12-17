@@ -5,3 +5,6 @@ pandas_sp500_cheatsheet.md
 
 data/*
 !data/SP500.png
+
+__pycache__/
+*.pyc
