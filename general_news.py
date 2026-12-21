@@ -4,23 +4,37 @@ from dotenv import load_dotenv
 import time
 from datetime import datetime
 
-def fetch_news(API_KEY):
+def fetch_general_news(API_KEY):
+    print("开始获取大盘新闻")
 
     url =  "https://finnhub.io/api/v1/news"
-    params = {
-        "category": "general",
-        "token": API_KEY
-    }
-    resp = requests.get(url,params =params,timeout=30)
-    resp.raise_for_status()
-    news_list = resp.json()
+    params = {"category": "general",}
+    headers = {"X-Finnhub-Token": API_KEY}
 
+    for i in range(3):
+
+        try:
+            resp = requests.get(url,params =params,headers=headers,timeout=30)
+            resp.raise_for_status()
+            break
+
+        except requests.exceptions.RequestException as e :
+            resp = None
+            print(f"第{i+1}次请求出错",{e})
+            time.sleep(2)
+
+    if resp is None:
+        print("获取大盘新闻失败")
+        raise SystemExit(1)
+    
+    
+    news_list = resp.json()
+    print(f"共抓到{len(news_list)}条大盘新闻")
 
     return news_list
 
 def filter_news(news_list):
-    result = []
-    seen = set()
+    general_news = []
     good_media = ["reuters", "cnbc", "bloomberg"]
     cutoff_time = time.time() - 24*60*60
     BAD_WORDS = [
@@ -31,7 +45,13 @@ def filter_news(news_list):
     "top stocks",         # “最热几只股票”
     "millionaire",        # “百万富翁”（博眼球鸡汤）
     "billionaire",        # “亿万富翁”
-    "retire",             # “靠这几只股提前退休”
+    "retire",     
+    "mad money",          
+    "homestretch",
+    "morning meeting",
+    "kimberly-clark",
+    "sterling falls",
+    "maritime ties",
     ]
     GOOD_WORDS = [
     # 美股大盘
@@ -65,25 +85,14 @@ def filter_news(news_list):
         headline = news.get("headline", "").strip()
         title = headline.lower()
 
-        for good in GOOD_WORDS:
-            if  good in title :
-                score += 1
-
-        for bad in BAD_WORDS:
-            if bad in title:
-                score = None
-                break
-
-        if score is None:
+        if any(bad in title for bad in BAD_WORDS):
             continue
-        if title in seen:
-            continue
-        else:
-            seen.add(title)
+
+        score = sum(good in title for good in GOOD_WORDS)
 
         summary = news.get("summary","")
 
-        result.append({
+        general_news.append({
             "score":score,
             "time":news_time,
             "source":source,
@@ -91,9 +100,9 @@ def filter_news(news_list):
             "summary":summary
         })
 
-    result.sort(key=lambda x : x["score"],reverse=True)
+    general_news.sort(key=lambda x : x["score"],reverse=True)
 
-    return result[:15]  
+    return general_news[:15]  
     
 def get_general_news():
     load_dotenv()
@@ -102,10 +111,14 @@ def get_general_news():
     if not API_KEY:
         print("没有读取到API_KEY")
         raise SystemExit(1)
-    news_list=fetch_news(API_KEY)
-    result =filter_news(news_list)
+    
+    news_list=fetch_general_news(API_KEY)
 
-    return result
+    print("正在筛选大盘新闻")
+    general_news =filter_news(news_list)
+    print(general_news)
+
+    return general_news
 
 if __name__ == "__main__":
     get_general_news()

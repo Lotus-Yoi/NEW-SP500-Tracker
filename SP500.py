@@ -25,9 +25,9 @@ def fetch_data(series_id):
             response = requests.get(url,params=params,timeout=30)
             response.raise_for_status()
             break
-        except requests.exceptions.RequestException as e:
+        except requests.exceptions.RequestException as e :
             response = None
-            print(f"第{i+1}次获取数据失败，{e}")
+            print(f"第{i+1}次获取数据失败,{e}")
             time.sleep(2)
 
     if response is None:

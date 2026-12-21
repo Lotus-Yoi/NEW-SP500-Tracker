@@ -4,35 +4,54 @@ from dotenv import load_dotenv
 from datetime import datetime, timedelta
 
 def get_mover_giants(API_KEY):
-
     GIANT = ["NVDA","AAPL","MSFT","AMZN","GOOGL","META","TSLA"] 
     movers =[]
     threshold=1.0
     target_company=[]
     url = "https://finnhub.io/api/v1/quote"
+
     for symbol in GIANT:
-        params={
-            "symbol":symbol,
-            "token":API_KEY
-        }
-        resp = requests.get(url,params=params,timeout=30)
-        data = resp.json()
-        dp = data.get("dp")
+        params={"symbol":symbol,}
+        headers =  {"X-Finnhub-Token": API_KEY}
+
+        for i in range(3):
+            try:
+                resp = requests.get(url,params=params,headers=headers,timeout=30)
+                resp.raise_for_status()
+                break
+
+            except requests.exceptions.RequestException as e :
+                resp = None
+                print(f"第{i+1}次请求出错，{e}")
+
+            if resp is None:
+                print("获取科技巨头公司新闻失败，正在退出...")
+                raise SystemExit(1)
+        
+        company_news = resp.json()
+        dp = company_news.get("dp")
         if dp is None:
             continue
+
         movers.append({
             "symbol":symbol,
             "dp":dp
         })
+
         if abs(dp) >= threshold:
             target_company.append(symbol)
 
 
     movers.sort(key=lambda x : abs(x["dp"]),reverse=True)
 
+    print("正在打印今日科技巨头公司股价变动...\n")
+    print(f"{movers}\n")
+    print(f"今日变化幅度较大的公司有：{target_company}")
+
     return movers,target_company
 
-def filter_company_news(news):
+def filter_company_news(symbol_news):
+
     seen = []
     GOOD_MEDIA = ["reuters", "cnbc", "bloomberg"]
     BETTER_MEDIA = ["benzinga", "yahoo"]
@@ -57,27 +76,26 @@ def filter_company_news(news):
         "millionaire",        # “百万富翁”（博眼球鸡汤）
         "billionaire",        # “亿万富翁”
         "retire",             # “靠这几只股提前退休”
+        "mad money",          
+        "homestretch",
+        "morning meeting",
+        "kimberly-clark",
+        "sterling falls",
+        "maritime ties",
     ]
 
-    for data in news:
+    for data in symbol_news:
         source = data.get("source","").lower()
 
         if source not in GOOD_MEDIA:
             continue
 
-        score = 0
         headline = data.get("headline","").lower()
-        for word in bad_word:
-            if word in headline:
-                score = None
-                break
 
-        if score is None:
+        if any( word in headline for word in bad_word):
             continue
-
-        for word in good_word:
-            if word in headline:
-                score += 1
+            
+        score=sum(word in headline for word in good_word)
 
         summary = data.get("summary")
         seen.append({
@@ -88,23 +106,19 @@ def filter_company_news(news):
         })
 
     if len(seen) == 0:
-        for data in news:
+        print("今日未筛选到权威媒体，正在从次权威媒体中筛选新闻")
+
+        for data in symbol_news:
             source = data.get("source","").lower()
 
             if source not in BETTER_MEDIA:
                 continue
 
-            score = 0
             headline = data.get("headline","").lower()
-            for word in bad_word:
-                if word in headline:
-                    score = None
-                    break
-            if score is None:
+            if any( word in headline for word in bad_word):
                 continue
-            for word in good_word:
-                if word in headline:
-                    score += 1
+            
+            score=sum(word in headline for word in good_word)
 
             summary = data.get("summary")
             seen.append({
@@ -119,43 +133,74 @@ def filter_company_news(news):
     return seen[:3]
 
 def fetch_company_news(target_company, API_KEY):
+    print(f"正在获取今日新闻")
+
     url = "https://finnhub.io/api/v1/company-news"
     to_date = datetime.now().strftime("%Y-%m-%d")
     from_date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
     company_news = {}
+
     for symbol in target_company:
         news=[]
+
         params={
             "symbol":symbol,
-            "token":API_KEY,
             "from":from_date,
             "to":to_date
         }
-        resp = requests.get(url,params=params,timeout=30)
-        datas = resp.json()
-        for data in datas:
-            headline = data.get("headline","")
-            source =data.get("source","")
-            summary = data.get("summary","")
-            news_time = data.get("datetime", 0)
-            news.append({
+        headers =  {"X-Finnhub-Token": API_KEY}
+
+        for i in range(3):
+
+            try:
+                resp = requests.get(url,params=params,headers=headers,timeout=30)
+                resp.raise_for_status()
+                break
+
+            except requests.exceptions.RequestException as e :
+                resp = None
+                print(f"第{i+1}次获取{symbol}新闻失败,{e}")
+
+            if resp is None:
+                print("获取科技巨头公司新闻失败，正在退出...")
+                raise SystemExit(1)
+        
+        news_list = resp.json()
+
+        symbol_news = []
+
+        for news in news_list:
+
+            headline = news.get("headline","")
+            source =news.get("source","")
+            summary = news.get("summary","")
+            news_time = news.get("datetime", 0)
+
+
+            symbol_news.append({
                 "symbol":symbol,
                 "datetime": news_time,
                 "headline":headline,
                 "source":source,
                 "summary":summary
             })
-        company_news[symbol] = filter_company_news(news)
+
+        print(f"正在筛选{symbol}新闻")
+        company_news[symbol] = filter_company_news(symbol_news)
 
     return  company_news
-
-
 
 def get_company_news():
     load_dotenv()
     API_KEY =os.getenv("Finnhub_api_key")
+
     movers, target_company = get_mover_giants(API_KEY)
+
     news=fetch_company_news(target_company,API_KEY)
+
+    print(news)
+
+    return movers,news
  
     
 
