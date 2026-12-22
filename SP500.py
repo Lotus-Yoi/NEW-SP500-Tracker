@@ -199,5 +199,7 @@ def get_SP500_index():
     daily_return_df = get_daily_return(market_df)
     painting(daily_return_df)
 
+    return market_df, daily_return_df
+
 if __name__ == "__main__":
     get_SP500_index()
