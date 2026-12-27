@@ -1,5 +1,4 @@
 import os
-import re
 import requests
 from dotenv import load_dotenv
 import time
@@ -54,9 +53,6 @@ def get_mover_giants(API_KEY):
 
     return movers,target_company
 
-def has_word(word,text):
-    return bool(re.search(rf"\b{re.escape(word)}\b",text))
-
 def filter_company_news(symbol_news):
     GOOD_MEDIA = ["reuters", "cnbc", "bloomberg"]
     BETTER_MEDIA = ["benzinga", "yahoo"]
@@ -65,8 +61,7 @@ def filter_company_news(symbol_news):
 
     if len(result) == 0:
         print("今日未筛选到权威媒体，正在从次权威媒体中筛选新闻")
-
-    result = filter_news(symbol_news,BETTER_MEDIA,3)
+        result = filter_news(symbol_news,BETTER_MEDIA,3)
 
     return result
 
@@ -88,8 +83,9 @@ def fetch_company_news(target_company, API_KEY):
         }
         headers =  {"X-Finnhub-Token": API_KEY}
 
+        resp = None
         for i in range(3):
-
+            
             try:
                 resp = requests.get(url,params=params,headers=headers,timeout=30)
                 resp.raise_for_status()
@@ -98,10 +94,11 @@ def fetch_company_news(target_company, API_KEY):
             except requests.exceptions.RequestException as e :
                 resp = None
                 print(f"第{i+1}次获取{symbol}新闻失败,{e}")
+                time.sleep(2)
 
-            if resp is None:
-                print("获取科技巨头公司新闻失败，正在退出...")
-                raise SystemExit(1)
+        if resp is None:
+            print("获取科技巨头公司新闻失败，正在退出...")
+            raise SystemExit(1)
         
         news_list = resp.json()
 

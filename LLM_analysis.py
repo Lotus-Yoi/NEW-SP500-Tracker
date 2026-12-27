@@ -19,7 +19,7 @@ def build_market_summary(market_df,return_df):
     for dt,row in recent_df.iterrows():
         recent_sp500 += f"{dt.strftime('%Y-%m-%d')}: "
         recent_sp500 += f"{row['SP500']:.2f}"
-        recent_sp500 += f"({row['Daily_return']:+.2f})\n"
+        recent_sp500 += f"({row['Daily_return']:+.2f})%\n"
 
 
     market_summary = "" 
@@ -46,8 +46,8 @@ def build_market_summary(market_df,return_df):
 
     recent_DGS = ""
     for dt,val in DGS_return.tail(5).items():
-        recent_DGS += f"{dt.strftime('%Y-%m-%d')}"
-        recent_DGS += f"美债利差（DGS10-DGS2）：{val:+.2f}\n"
+        recent_DGS += f"{dt.strftime('%Y-%m-%d')} "
+        recent_DGS += f"美债利差（DGS10-DGS2）：{val:+.2f}%\n"
 
 
     market_summary += "\n"
