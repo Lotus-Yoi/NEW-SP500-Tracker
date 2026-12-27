@@ -1,3 +1,17 @@
+## 12.27
+
+- 将`company_news.py`的`filter_company_news`函数的提取关键词功能优化为正则边界防止筛选到错误单词
+
+- 新增`news_utils`,将筛选新闻的逻辑提取为单独的、可选参数的函数，消灭了很多重复代码
+
+## 12.22(gemini指导版)
+
+- 修复 `company_news.py` 与 `LLM_analysis.py` 中重试循环的 `if resp is None` 缩进错误，加入 `time.sleep(2)` 等待与 API Key 非空校验，让三次试错真正生效
+- 优化 `SP500.py` 绘图函数：将 `plt.show()` 替换为 `plt.close(fig)` 解决本地运行弹窗阻塞问题，修正图表横坐标 `Date` 与 `update_csv`、`latest_date` 拼写
+- 修复 `general_news.py` 请求报错打印时 `{e}` 写在引号外的语法小问题，调整 `make_report` 在写入文件后再打印最终保存路径
+- 升级 `build_market_summary`：改用列名读取数据；新增标普 500 近 5 个交易日价格与涨跌幅走势；将美债利差（`DGS10 - DGS2`）双列对齐同一日期并补充近 5 日利差走势，减少大模型幻觉；统一 f-string 内外单双引号以兼容云端 Python 3.11
+- 优化 `github-actions.yml`：将 `cron` 调整为 `'30 1 * * 2-6'`（仅在美股交易日盘后运行，避免周末休市空跑），自动提交信息加入当天日期 `$(date +%F)`
+
 ## 12.21
 
 - LLM读取市场数据改为读取内存

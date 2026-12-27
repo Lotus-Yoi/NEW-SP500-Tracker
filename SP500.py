@@ -74,7 +74,7 @@ def get_market_data(series_ids):
 
     return market_df
 
-def updata_csv(market_df):
+def update_csv(market_df):
     data_dir = Path("data")
 
     data_dir.mkdir(parents=True,exist_ok=True)
@@ -161,7 +161,7 @@ def painting(daily_return_df):
         width=0.6
     )
     ax2.axhline(0,color="black",linewidth=0.8)
-    ax2.set_xlabel("Data")
+    ax2.set_xlabel("Date")
     ax2.set_ylabel("Daily Return (%)")
     ax2.grid(True)
 
@@ -186,7 +186,7 @@ def painting(daily_return_df):
     dpi=300,
     bbox_inches="tight"
     )
-    plt.show()
+    plt.close(fig)
 def get_SP500_index():
     series_ids =["SP500","DFF","DGS10","DGS2","DTWEXBGS","VIXCLS"] 
     market_df = get_market_data(series_ids)
@@ -194,7 +194,7 @@ def get_SP500_index():
     lastest_date = market_df["SP500"].last_valid_index()
     print(f"最新有效数据日期：{lastest_date}")
 
-    updata_csv(market_df)
+    update_csv(market_df)
 
     daily_return_df = get_daily_return(market_df)
     painting(daily_return_df)
