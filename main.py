@@ -1,5 +1,5 @@
 from fetchers.sp500 import get_SP500_index
-from analysis.LLM_analysis import make_report
+from analysis.llm_analysis import make_report
 
 def main():
     print("=== 第 1 步：更新 SP500 与宏观数据 ===")
