@@ -3,7 +3,7 @@ import requests
 from dotenv import load_dotenv
 import time
 from datetime import datetime, timedelta
-from news_utils import filter_news
+from fetchers.news_utils import filter_news
 
 def get_mover_giants(API_KEY):
     GIANT = ["NVDA","AAPL","MSFT","AMZN","GOOGL","META","TSLA"] 

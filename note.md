@@ -1,3 +1,13 @@
+## 12.30
+
+- 梳理文件结构
+
+- 添加工具`marker_tools.py`和工具说明`tool_schemas.py`,用于Agent自主查询市场宏观指标与个股数据
+
+- 添加Agent最小思考循环`agent_test.py`，测试Agent工具调用能力
+
+- 在`market_tools.py`中获取宏观指标中最小天数设置为七天，Agent调用工具的时候调用一天无法确认涨幅，有时会不进行第二次调用
+
 ## 12.27
 
 - 将`company_news.py`的`filter_company_news`函数的提取关键词功能优化为正则边界防止筛选到错误单词

@@ -5,8 +5,8 @@ import pandas as pd
 from pathlib import Path
 import time
 from datetime import datetime
-from general_news import get_general_news
-from company_news import get_mover_giants,fetch_company_news
+from fetchers.general_news import get_general_news
+from fetchers.company_news import get_mover_giants,fetch_company_news
 
 
 def build_market_summary(market_df,return_df):

@@ -2,7 +2,7 @@ import os
 import requests
 from dotenv import load_dotenv
 import time
-from news_utils import filter_news
+from fetchers.news_utils import filter_news
 
 def fetch_general_news(API_KEY):
     print("开始获取大盘新闻")
