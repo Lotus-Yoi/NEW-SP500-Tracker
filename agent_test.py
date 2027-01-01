@@ -23,13 +23,11 @@ def run_agent(user_question, max_steps=5):
         base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
     )
 
-    # 对话记录本：记下“规则 + 你的提问 + 后续每一次调工具的过程”
     messages = [
         {"role": "system", "content": TEST_SOP},
         {"role": "user", "content": user_question},
     ]
 
-    # 乒乓球循环（最多 5 轮，防止死循环烧 Token）
     for step in range(1, max_steps + 1):
         print(f"\n--- Agent 第 {step} 轮思考 ---")
         resp = client.chat.completions.create(
@@ -39,11 +37,10 @@ def run_agent(user_question, max_steps=5):
         )
         msg = resp.choices[0].message
 
-        # 情况 A：千问不再按按钮，说明信息够了，直接交卷！
         if not msg.tool_calls:
+            print("[Agent 收集完毕，正在生成最终报告]")
             return msg.content
 
-        # 情况 B：千问决定按按钮！先把它的“决定”记进对话本
         messages.append(msg)
 
         for tool_call in msg.tool_calls:
@@ -56,12 +53,10 @@ def run_agent(user_question, max_steps=5):
                 result = f"错误：未找到名为 {func_name} 的工具"
             else:
                 try:
-                    # **args 的大白话：把字典 {"symbol": "AMD"} 自动拆成 symbol="AMD" 传进函数
                     result = func(**args)
                 except Exception as e:
                     result = f"调用工具 {func_name} 时出错：{e}"
 
-            # 把工具查回来的结果塞回对话本，下一轮循环发给千问继续思考
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
@@ -72,13 +67,11 @@ def run_agent(user_question, max_steps=5):
 
 
 if __name__ == "__main__":
-    # 消防演习考题：同时考它查 FRED 原油 + 查个股 AVGO + 自己处理月度指标 UNRATE！
     question = (
-        "【今日模拟底牌】标普500大跌 -2.1%。"
-        "大盘新闻提到：1. 中东局势紧张引发国际油价异动；"
-        "2. 博通(AVGO)盘中波动剧烈；3. 市场同时关注近期美国失业率趋势。"
-        "请帮我核实相关数据并给出简短总结。"
-    )
+    "帮我看看最近英伟达(NVDA)和特斯拉(TSLA)的最新股价表现，"
+    "如果其中某只波动较大，自己去搜一下它最近的新闻找找原因，"
+    "再顺便帮我查一下最近 14 天标普500(SP500)的走势，给我一份简短总结。"
+    )   
     answer = run_agent(question)
     print("\n========== Agent 最终回答 ==========")
     print(answer)
