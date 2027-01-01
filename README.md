@@ -12,6 +12,11 @@
 ### 运行结果
 ![SP500 Index](data/SP500.png)
 
+### 最新日报
+<!-- REPORT_START -->
+（等待自动更新）
+<!-- REPORT_END -->
+
 ### 更新日志
 
 

@@ -7,6 +7,7 @@ import time
 from datetime import datetime
 from fetchers.general_news import get_general_news
 from fetchers.company_news import get_mover_giants,fetch_company_news
+import re
 
 
 def build_market_summary(market_df,return_df):
@@ -130,6 +131,25 @@ def fetch_Qwen(market_summary,news_summary):
 
     return report
 
+def update_readme(report, today):
+    readme_path = Path("README.md")
+    content = readme_path.read_text(encoding="utf-8")
+
+    new_block = (
+        f"<!-- REPORT_START -->\n"
+        f"<details>\n"
+        f"<summary>📅 点击展开最新日报（{today}）</summary>\n\n"
+        f"{report}\n\n"
+        f"</details>\n"
+        f"<!-- REPORT_END -->"
+    )
+
+    pattern = r"<!-- REPORT_START -->.*?<!-- REPORT_END -->"
+    updated = re.sub(pattern, lambda _: new_block, content, flags=re.DOTALL)
+
+    readme_path.write_text(updated, encoding="utf-8")
+    print("已同步更新 README.md")
+
 def make_report(market_df,return_df):
     data_prompt = build_market_summary(market_df,return_df)
     news_prompt = build_news_summary()
@@ -148,6 +168,8 @@ def make_report(market_df,return_df):
     report_path.write_text(report, encoding="utf-8")
 
     print(f"已保存报告：{report_path.resolve()}")
+
+    update_readme(report, today)
 
 if __name__ == "__main__":
     data_dir =Path("data")
